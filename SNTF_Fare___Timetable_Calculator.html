@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>SNTF Direct — Horaires & Tarifs des Trains en Algérie</title>
+
+    <!-- PWA & Mobile App Capabilities (iPhone iOS & Android) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SNTF Direct">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0B3D91">
+    <link id="appleTouchIcon" rel="apple-touch-icon" href="">
+    <link id="appManifestLink" rel="manifest" href="">
+
+    <!-- Google Fonts: Inter, Plus Jakarta Sans & Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Cairo', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        sntf: {
+                            blue: '#0B3D91',
+                            dark: '#062458',
+                            accent: '#D92B2B',
+                            light: '#EFF6FF'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes pricePop {
+            0% { transform: scale(0.95); opacity: 0.6; }
+            60% { transform: scale(1.03); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .price-pop {
+            animation: pricePop 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Ticket perforation notches */
+        .ticket-notch-left, .ticket-notch-right {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background-color: #f1f5f9;
+            border-radius: 9999px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+        .ticket-notch-left { left: -12px; box-shadow: inset -2px 0 3px rgba(15,23,42,0.06); }
+        .ticket-notch-right { right: -12px; box-shadow: inset 2px 0 3px rgba(15,23,42,0.06); }
+
+        /* Splash Screen Animations */
+        @keyframes splashFadeUp {
+            0% { opacity: 0; transform: translateY(18px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes splashProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        @keyframes trainGlide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(420%); }
+        }
+        .animate-splash-card {
+            animation: splashFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-splash-delay {
+            opacity: 0;
+            animation: splashFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
+        }
+        .animate-splash-author {
+            opacity: 0;
+            animation: splashFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.45s forwards;
+        }
+        .animate-splash-bar {
+            animation: splashProgress 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        .animate-train-glide {
+            animation: trainGlide 2.2s ease-in-out infinite;
+        }
+
+        @media print {
+            body * { visibility: hidden; }
+            #printableTicketCard, #printableTicketCard * { visibility: visible; }
+            #printableTicketCard {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: 2px solid #0B3D91 !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-sntf-blue selection:text-white pb-28 lg:pb-12">
+
+    <!-- Écran d'Ouverture Officiel (Splash Screen) -->
+    <div id="splashScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-[#041738] via-sntf-dark to-[#0F48A8] text-white flex flex-col items-center justify-between px-6 py-10 transition-all duration-700 ease-out no-print">
+        <div class="w-full flex justify-center">
+            <span class="px-3.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold tracking-widest uppercase text-blue-200 backdrop-blur-md">
+                République Algérienne Démocratique et Populaire
+            </span>
+        </div>
+
+        <div class="flex flex-col items-center text-center max-w-sm w-full">
+            <div class="animate-splash-card bg-white rounded-3xl px-6 py-5 sm:px-8 sm:py-6 shadow-2xl shadow-black/40 border border-white/40 mb-6">
+                <svg class="h-24 sm:h-28 w-auto mx-auto" viewBox="0 0 360 110" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo SNTF">
+                    <g transform="translate(88, 28) skewX(-19)" fill="#164673">
+                        <path d="M 5 22 H 29.5 C 33.8 22, 36.2 20.5, 36.2 18 C 36.2 15.5, 33.8 14.5, 29 14.5 H 16.5 C 8.5 14.5, 4 11.4, 4 6.2 C 4 0.8, 9.4 -2.5, 18.5 -2.5 H 42.5 V 3 H 19.5 C 15.2 3, 13.2 4.2, 13.2 6.4 C 13.2 8.5, 15.2 9.5, 20 9.5 H 32.5 C 40.5 9.5, 45 12.6, 45 18 C 45 23.6, 39.6 27.5, 30.5 27.5 H 5 V 22 Z" />
+                        <path d="M 53.5 27.5 V 6.2 C 53.5 0.4, 58 -2.5, 66 -2.5 H 80 C 88 -2.5, 92.5 0.4, 92.5 6.2 V 27.5 H 83.6 V 6.8 C 83.6 4.1, 81.6 3, 78 3 H 67.8 C 64.2 3, 62.2 4.1, 62.2 6.8 V 27.5 H 53.5 Z" />
+                        <path d="M 101 -2.5 H 140.5 V 3 H 125.4 V 27.5 H 116.2 V 3 H 101 V -2.5 Z" />
+                        <path d="M 149 27.5 V 6.2 C 149 0.4, 153.5 -2.5, 161.5 -2.5 H 186 V 3 H 163.2 C 159.6 3, 157.7 4.1, 157.7 6.8 V 10 H 180 V 15.5 H 157.7 V 27.5 H 149 Z" />
+                    </g>
+                    <text x="180" y="79" text-anchor="middle" fill="#164673" font-family="Cairo, sans-serif" font-weight="800" font-size="15.4">الشركة الوطنية للنقل بالسكك الحديدية</text>
+                    <text x="180" y="96" text-anchor="middle" fill="#3B4256" font-family="Inter, sans-serif" font-weight="600" font-size="9.8" letter-spacing="0.52">SOCIÉTÉ NATIONALE DES TRANSPORTS FERROVIAIRES</text>
+                </svg>
+            </div>
+
+            <div class="animate-splash-delay space-y-1.5">
+                <h1 class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-white">SNTF Direct</h1>
+                <p class="text-xs sm:text-sm text-blue-100/90 font-medium">Horaires Officiels & Calculateur de Tarifs Ferroviaires</p>
+            </div>
+
+            <div class="animate-splash-delay w-60 mt-7">
+                <div class="relative h-1.5 w-full bg-white/15 rounded-full overflow-hidden">
+                    <div class="animate-splash-bar h-full bg-gradient-to-r from-sky-300 via-white to-emerald-300 rounded-full"></div>
+                </div>
+                <div class="relative h-4 w-full overflow-hidden mt-1.5 opacity-80">
+                    <div class="animate-train-glide inline-flex items-center gap-1 text-sky-200">
+                        <i data-lucide="train-front" class="w-3.5 h-3.5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="animate-splash-author flex flex-col items-center gap-2.5">
+            <a href="https://www.facebook.com/share/1L1nQPjW6y/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 shadow-lg text-center transition-all flex flex-col items-center gap-1">
+                <span class="block text-[10px] uppercase tracking-widest text-blue-200/85 font-semibold">Conception & Développement</span>
+                <span class="font-display font-extrabold text-base sm:text-lg tracking-wide text-white flex items-center gap-2">
+                    Bouarara Seif Ellah
+                    <i data-lucide="facebook" class="w-4 h-4 text-sky-300"></i>
+                </span>
+            </a>
+            <button type="button" onclick="closeSplashScreen()" class="text-[11px] font-semibold text-blue-200/80 hover:text-white underline underline-offset-4 transition-colors">
+                Entrer directement →
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Installation Mobile (iPhone iOS & Android) -->
+    <div id="installModal" class="fixed inset-0 z-[90] bg-slate-900/65 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-splash-card">
+            <div class="bg-gradient-to-r from-sntf-dark to-sntf-blue px-5 py-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                        <i data-lucide="smartphone" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-extrabold text-base leading-tight">Installer SNTF Direct</h3>
+                        <p class="text-[11px] text-blue-200">Application iPhone (iOS) & Android • Hors-ligne</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <!-- Direct Native Android / Chrome Install Button (shown when browser triggers beforeinstallprompt) -->
+                <div id="nativeInstallBox" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+                    <div class="text-xs">
+                        <div class="font-extrabold text-emerald-900">Installation Rapide Détectée</div>
+                        <div class="text-emerald-700 mt-0.5">Ajoutez l'icône SNTF Direct sur votre écran d'accueil.</div>
+                    </div>
+                    <button type="button" onclick="triggerNativeInstall()" class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">
+                        Installer
+                    </button>
+                </div>
+
+                <!-- OS Selector Tabs -->
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+                    <button type="button" onclick="selectInstallOS('ios')" id="osTab-ios" class="py-2 rounded-lg text-xs font-extrabold bg-white text-sntf-blue shadow-sm transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="apple" class="w-4 h-4"></i>
+                        <span>iPhone / iPad (iOS)</span>
+                    </button>
+                    <button type="button" onclick="selectInstallOS('android')" id="osTab-android" class="py-2 rounded-lg text-xs font-extrabold text-slate-600 transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span>Android (Chrome)</span>
+                    </button>
+                </div>
+
+                <!-- iPhone Instructions -->
+                <div id="osGuide-ios" class="space-y-2.5 text-xs text-slate-700">
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-sntf-blue text-white font-extrabold flex items-center justify-center shrink-0">1</span>
+                        <div>Ouvrez cette page dans <strong>Safari</strong> sur votre iPhone.</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-sntf-blue text-white font-extrabold flex items-center justify-center shrink-0">2</span>
+                        <div>Appuyez sur le bouton <strong>Partager</strong> <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-100 text-sntf-blue font-bold"><i data-lucide="share" class="w-3.5 h-3.5"></i></span> en bas de l'écran Safari.</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-sntf-blue text-white font-extrabold flex items-center justify-center shrink-0">3</span>
+                        <div>Faites défiler et choisissez <strong>« Sur l'écran d'accueil »</strong> puis appuyez sur <strong>Ajouter</strong>.</div>
+                    </div>
+                </div>
+
+                <!-- Android Instructions -->
+                <div id="osGuide-android" class="hidden space-y-2.5 text-xs text-slate-700">
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-sntf-blue text-white font-extrabold flex items-center justify-center shrink-0">1</span>
+                        <div>Ouvrez l'application dans <strong>Google Chrome</strong> sur votre téléphone Android.</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-sntf-blue text-white font-extrabold flex items-center justify-center shrink-0">2</span>
+                        <div>Appuyez sur le menu <strong>⋮</strong> en haut à droite du navigateur.</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-full bg-sntf-blue text-white font-extrabold flex items-center justify-center shrink-0">3</span>
+                        <div>Appuyez sur <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong>.</div>
+                    </div>
+                </div>
+
+                <!-- Offline File Download Button -->
+                <div class="pt-2 border-t border-slate-100">
+                    <button type="button" onclick="downloadStandaloneFile()" class="w-full py-3 px-4 rounded-2xl bg-sntf-light hover:bg-blue-100 text-sntf-blue border border-blue-200 font-extrabold text-xs flex items-center justify-center gap-2 transition-all active:scale-95">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Télécharger le fichier App Hors-Ligne (.html)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Top Bar -->
+    <header class="sticky top-0 z-40 bg-gradient-to-r from-sntf-dark via-sntf-blue to-[#1049A8] text-white shadow-md no-print">
+        <div class="max-w-6xl mx-auto px-3.5 sm:px-6 h-16 sm:h-18 flex items-center justify-between gap-2">
+            <!-- Official SNTF Logo + App Title -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="bg-white rounded-xl px-2 py-1.5 shadow-sm flex items-center justify-center shrink-0">
+                    <svg class="h-8 sm:h-9 w-auto" viewBox="0 0 360 110" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo SNTF">
+                        <g transform="translate(88, 28) skewX(-19)" fill="#164673">
+                            <path d="M 5 22 H 29.5 C 33.8 22, 36.2 20.5, 36.2 18 C 36.2 15.5, 33.8 14.5, 29 14.5 H 16.5 C 8.5 14.5, 4 11.4, 4 6.2 C 4 0.8, 9.4 -2.5, 18.5 -2.5 H 42.5 V 3 H 19.5 C 15.2 3, 13.2 4.2, 13.2 6.4 C 13.2 8.5, 15.2 9.5, 20 9.5 H 32.5 C 40.5 9.5, 45 12.6, 45 18 C 45 23.6, 39.6 27.5, 30.5 27.5 H 5 V 22 Z" />
+                            <path d="M 53.5 27.5 V 6.2 C 53.5 0.4, 58 -2.5, 66 -2.5 H 80 C 88 -2.5, 92.5 0.4, 92.5 6.2 V 27.5 H 83.6 V 6.8 C 83.6 4.1, 81.6 3, 78 3 H 67.8 C 64.2 3, 62.2 4.1, 62.2 6.8 V 27.5 H 53.5 Z" />
+                            <path d="M 101 -2.5 H 140.5 V 3 H 125.4 V 27.5 H 116.2 V 3 H 101 V -2.5 Z" />
+                            <path d="M 149 27.5 V 6.2 C 149 0.4, 153.5 -2.5, 161.5 -2.5 H 186 V 3 H 163.2 C 159.6 3, 157.7 4.1, 157.7 6.8 V 10 H 180 V 15.5 H 157.7 V 27.5 H 149 Z" />
+                        </g>
+                        <text x="180" y="79" text-anchor="middle" fill="#164673" font-family="Cairo, sans-serif" font-weight="800" font-size="15.4">الشركة الوطنية للنقل بالسكك الحديدية</text>
+                        <text x="180" y="96" text-anchor="middle" fill="#3B4256" font-family="Inter, sans-serif" font-weight="600" font-size="9.8" letter-spacing="0.52">SOCIÉTÉ NATIONALE DES TRANSPORTS FERROVIAIRES</text>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 id="headerTitle" class="font-display font-extrabold text-sm sm:text-lg tracking-tight leading-tight truncate">SNTF Direct</h1>
+                        <span class="hidden sm:inline-block px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 rounded-md">Algérie</span>
+                    </div>
+                    <p class="text-[10px] sm:text-xs text-blue-200/90 font-medium truncate">Bouarara Seif Ellah</p>
+                </div>
+            </div>
+
+            <!-- Install App Button + Facebook + Language Switcher -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" onclick="openInstallModal()" id="btnInstallApp" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-[11px] sm:text-xs shadow-sm flex items-center gap-1.5 transition-all active:scale-95">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span id="installBtnLabel">Installer</span>
+                </button>
+
+                <a href="https://www.facebook.com/share/1L1nQPjW6y/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" title="Page Facebook — Bouarara Seif Ellah" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/15 text-white transition-all flex items-center justify-center">
+                    <i data-lucide="facebook" class="w-4 h-4"></i>
+                </a>
+
+                <div class="flex items-center bg-white/15 backdrop-blur-sm p-1 rounded-xl border border-white/15">
+                    <button type="button" onclick="setLanguage('fr')" id="lang-fr" class="px-2 py-1 rounded-lg text-[11px] font-bold transition-all bg-white text-sntf-blue shadow-sm">FR</button>
+                    <button type="button" onclick="setLanguage('ar')" id="lang-ar" class="px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-white/85 hover:text-white">عربي</button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-en" class="px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-white/85 hover:text-white">EN</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Mobile-First Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 pt-4 sm:pt-7 space-y-5">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- VIEW 1: CALCULATOR & OFFICIAL TIMETABLE (7 cols on desktop) -->
+            <div id="view-calculator" class="lg:col-span-7 space-y-4 no-print">
+
+                <!-- Card 1: Route & Official Departure -->
+                <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6">
+                    <!-- Quick Corridor Pills -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-3 mb-3.5 border-b border-slate-100">
+                        <span id="labelPopularRoutes" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 shrink-0">Lignes :</span>
+                        <button type="button" onclick="applyQuickRoute('SAI', 'ORN')" class="shrink-0 text-xs font-bold px-3 py-1.5 rounded-full bg-sntf-light text-sntf-blue hover:bg-sntf-blue hover:text-white transition-colors">Saïda ↔ Oran</button>
+                        <button type="button" onclick="applyQuickRoute('ALG', 'ORN')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sntf-light hover:text-sntf-blue text-slate-700 transition-colors">Alger ↔ Oran</button>
+                        <button type="button" onclick="applyQuickRoute('SAI', 'BEC')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sntf-light hover:text-sntf-blue text-slate-700 transition-colors">Saïda ↔ Béchar</button>
+                        <button type="button" onclick="applyQuickRoute('ALG', 'CST')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sntf-light hover:text-sntf-blue text-slate-700 transition-colors">Alger ↔ Constantine</button>
+                        <button type="button" onclick="applyQuickRoute('CST', 'ANN')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 hover:bg-sntf-light hover:text-sntf-blue text-slate-700 transition-colors">Constantine ↔ Annaba</button>
+                    </div>
+
+                    <!-- Vertical Connected Station Picker -->
+                    <div class="relative space-y-2.5">
+                        <div class="bg-slate-50 rounded-2xl border border-slate-200/90 px-3.5 py-2.5 focus-within:border-sntf-blue focus-within:bg-white transition-all">
+                            <label for="originSelect" id="labelOrigin" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Gare de Départ</label>
+                            <div class="flex items-center gap-2.5 mt-0.5">
+                                <span class="w-2.5 h-2.5 rounded-full border-2 border-sntf-blue bg-white shrink-0"></span>
+                                <select id="originSelect" onchange="onRouteChange()" class="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 focus:outline-none cursor-pointer"></select>
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="swapStations()" title="Inverser" class="absolute right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white hover:bg-sntf-blue text-sntf-blue hover:text-white border border-slate-200 shadow-md flex items-center justify-center transition-all active:scale-90">
+                            <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+                        </button>
+
+                        <div class="bg-slate-50 rounded-2xl border border-slate-200/90 px-3.5 py-2.5 focus-within:border-sntf-blue focus-within:bg-white transition-all">
+                            <label for="destinationSelect" id="labelDest" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Gare d'Arrivée</label>
+                            <div class="flex items-center gap-2.5 mt-0.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-sntf-accent shrink-0"></span>
+                                <select id="destinationSelect" onchange="onRouteChange()" class="w-full bg-transparent text-sm sm:text-base font-bold text-slate-900 focus:outline-none cursor-pointer"></select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Official Departures & Ticket Type -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-3.5 border-t border-slate-100">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="departureTimeSelect" id="labelDepartureTime" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Départs Officiels SNTF</label>
+                                <span id="officialScheduleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Horaire Réel</span>
+                            </div>
+                            <div class="relative">
+                                <i data-lucide="clock" class="w-4 h-4 text-sntf-blue absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <select id="departureTimeSelect" onchange="onOfficialTimeChange()" class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-sntf-blue cursor-pointer"></select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label id="labelTripType" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Type de Trajet</label>
+                            <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/70">
+                                <button type="button" onclick="setTripType(false)" id="btnOneWay" class="py-2 px-2 rounded-lg text-xs font-bold bg-white text-sntf-blue shadow-sm transition-all">Aller Simple</button>
+                                <button type="button" onclick="setTripType(true)" id="btnRoundTrip" class="py-2 px-2 rounded-lg text-xs font-bold text-slate-600 transition-all">Aller-Retour (-10%)</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Card 2: Train Service & Class -->
+                <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6">
+                    <h2 id="sectionTrainTitle" class="font-display font-bold text-sm sm:text-base text-slate-900 mb-3 flex items-center gap-2">
+                        <i data-lucide="train-front" class="w-4 h-4 text-sntf-blue"></i>
+                        <span>Gamme de Train & Confort</span>
+                    </h2>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3.5">
+                        <button type="button" onclick="setTrainType('coradia')" data-train="coradia" class="train-card p-3 rounded-2xl border-2 border-sntf-blue bg-sntf-light/50 text-left transition-all">
+                            <div class="flex items-center justify-between mb-1">
+                                <i data-lucide="zap" class="w-4 h-4 text-sntf-blue"></i>
+                                <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-sntf-blue text-white">Rapide</span>
+                            </div>
+                            <div class="font-display font-bold text-xs text-slate-900" id="trainCoradiaName">Coradia / GL</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5" id="trainCoradiaDesc">Clim • Wi-Fi</div>
+                        </button>
+
+                        <button type="button" onclick="setTrainType('regional')" data-train="regional" class="train-card p-3 rounded-2xl border border-slate-200 bg-white text-left transition-all">
+                            <div class="flex items-center justify-between mb-1">
+                                <i data-lucide="train-front" class="w-4 h-4 text-slate-600"></i>
+                                <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Régional</span>
+                            </div>
+                            <div class="font-display font-bold text-xs text-slate-900" id="trainRegionalName">Autorail</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5" id="trainRegionalDesc">Inter-Wilaya</div>
+                        </button>
+
+                        <button type="button" onclick="setTrainType('suburban')" data-train="suburban" class="train-card p-3 rounded-2xl border border-slate-200 bg-white text-left transition-all">
+                            <div class="flex items-center justify-between mb-1">
+                                <i data-lucide="tram-front" class="w-4 h-4 text-slate-600"></i>
+                                <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Urbain</span>
+                            </div>
+                            <div class="font-display font-bold text-xs text-slate-900" id="trainSuburbanName">Banlieue</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5" id="trainSuburbanDesc">Tarif zonal</div>
+                        </button>
+
+                        <button type="button" onclick="setTrainType('night')" data-train="night" class="train-card p-3 rounded-2xl border border-slate-200 bg-white text-left transition-all">
+                            <div class="flex items-center justify-between mb-1">
+                                <i data-lucide="moon" class="w-4 h-4 text-slate-600"></i>
+                                <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">Nuit</span>
+                            </div>
+                            <div class="font-display font-bold text-xs text-slate-900" id="trainNightName">Couchette</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5" id="trainNightDesc">Longue dist.</div>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="setClass('2nd')" id="btnClass2" class="py-2.5 px-3 rounded-xl border-2 border-sntf-blue bg-sntf-light/50 text-sntf-blue font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="armchair" class="w-4 h-4"></i>
+                            <span id="labelClass2">2ème Classe</span>
+                        </button>
+                        <button type="button" onclick="setClass('1st')" id="btnClass1" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="crown" class="w-4 h-4 text-amber-500"></i>
+                            <span id="labelClass1">1ère Classe (+35%)</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Card 3: Passengers & SNTF Reductions -->
+                <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6">
+                    <h2 id="sectionPassengerTitle" class="font-display font-bold text-sm sm:text-base text-slate-900 mb-3 flex items-center gap-2">
+                        <i data-lucide="badge-percent" class="w-4 h-4 text-sntf-blue"></i>
+                        <span>Voyageurs & Réductions SNTF</span>
+                    </h2>
+
+                    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-3 mb-3.5 border-b border-slate-100">
+                        <button type="button" onclick="quickSelectDiscount('1.0')" data-disc="1.0" class="disc-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-sntf-blue text-white shadow-sm transition-all">Plein Tarif</button>
+                        <button type="button" onclick="quickSelectDiscount('0.50-dgsn')" data-disc="0.50-dgsn" class="disc-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 transition-all">DGSN (-50%)</button>
+                        <button type="button" onclick="quickSelectDiscount('0.70-famille')" data-disc="0.70-famille" class="disc-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 transition-all">Famille Nombreuse (-30%)</button>
+                        <button type="button" onclick="quickSelectDiscount('0.80-3age')" data-disc="0.80-3age" class="disc-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 transition-all">Carte 3ème Âge (-20%)</button>
+                        <button type="button" onclick="quickSelectDiscount('0.70-student')" data-disc="0.70-student" class="disc-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 transition-all">Étudiant (-30%)</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div class="sm:col-span-4">
+                            <label id="labelPassengers" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Voyageurs</label>
+                            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-1">
+                                <button type="button" onclick="updatePassengers(-1)" class="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 font-bold active:scale-90">
+                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                </button>
+                                <span id="passengerCountDisplay" class="font-display font-extrabold text-base text-slate-900">1</span>
+                                <button type="button" onclick="updatePassengers(1)" class="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 font-bold active:scale-90">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-8">
+                            <label for="discountSelect" id="labelDiscount" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Carte / Tarif Réduit</label>
+                            <select id="discountSelect" onchange="onDiscountDropdownChange()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:border-sntf-blue cursor-pointer"></select>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- VIEW 2: OFFICIAL TIMETABLE EXPLORER -->
+            <div id="view-timetable" class="hidden lg:block lg:col-span-12 lg:order-3 no-print">
+                <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <h2 id="explorerTitle" class="font-display font-bold text-base sm:text-lg text-slate-900">Grille Officielle SNTF — Horaires & Tarifs</h2>
+                            </div>
+                            <p id="explorerSubtitle" class="text-xs text-slate-500 mt-0.5">Touchez un train pour charger son horaire réel et son billet.</p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1 sm:w-52">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                <input type="text" id="timetableSearchInput" oninput="renderOfficialTimetable()" placeholder="Gare, ville, N°..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-sntf-blue">
+                            </div>
+                            <select id="timetableTierFilter" onchange="renderOfficialTimetable()" class="px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none">
+                                <option value="all">Tous</option>
+                                <option value="coradia">Coradia</option>
+                                <option value="regional">Autorail</option>
+                                <option value="night">Nuit</option>
+                                <option value="suburban">Banlieue</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="officialTimetableCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-4"></div>
+
+                    <!-- Encart Liaison Page Facebook Officielle -->
+                    <div class="mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-blue-50 to-indigo-50/70 border border-blue-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-[#1877F2] text-white flex items-center justify-center shrink-0 shadow-sm">
+                                <i data-lucide="facebook" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="font-display font-bold text-xs sm:text-sm text-slate-900">Actualités & Horaires — Page Facebook</div>
+                                <p class="text-[11px] text-slate-600">Consultez les dernières publications et avis d'horaires partagés sur la page Facebook.</p>
+                            </div>
+                        </div>
+                        <a href="https://www.facebook.com/share/1L1nQPjW6y/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" class="shrink-0 px-4 py-2.5 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                            <span>Ouvrir la Page</span>
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </section>
+            </div>
+
+            <!-- VIEW 3: DIGITAL BOARDING PASS -->
+            <div id="view-ticket" class="hidden lg:block lg:col-span-5 lg:sticky lg:top-22">
+                <div id="printableTicketCard" class="bg-white rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-300/40 overflow-hidden">
+                    <div class="bg-gradient-to-r from-sntf-dark via-sntf-blue to-blue-800 px-5 py-4 text-white flex items-center justify-between">
+                        <div>
+                            <span id="ticketBadgeHeader" class="text-[10px] font-extrabold uppercase tracking-widest text-blue-200 block">Billet Électronique SNTF</span>
+                            <div class="font-display font-bold text-base flex items-center gap-2 mt-0.5">
+                                <span id="resTrainBadge">Coradia / Grandes Lignes</span>
+                            </div>
+                        </div>
+                        <span id="resTrainNumber" class="px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-sm text-xs font-extrabold tracking-wider">N° 1001</span>
+                    </div>
+
+                    <div class="p-5 sm:p-6">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex-1 min-w-0">
+                                <div id="resOriginCode" class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">SAI</div>
+                                <div id="resOriginName" class="text-xs font-bold text-slate-500 truncate mt-0.5">Saïda</div>
+                                <div id="resDepTime" class="font-display font-extrabold text-xl text-sntf-blue mt-1.5">06:27</div>
+                            </div>
+
+                            <div class="flex-1 flex flex-col items-center px-1 text-center">
+                                <span id="resDurationTop" class="text-xs font-extrabold text-sntf-blue bg-sntf-light px-2.5 py-1 rounded-full mb-2">2h 37m</span>
+                                <div class="w-full flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-sntf-blue"></span>
+                                    <div class="flex-1 border-t-2 border-dashed border-slate-300 relative">
+                                        <i data-lucide="train-front" class="w-4 h-4 text-sntf-blue bg-white px-0.5 absolute left-1/2 -translate-x-1/2 -top-2"></i>
+                                    </div>
+                                    <span class="w-2 h-2 rounded-full bg-sntf-accent"></span>
+                                </div>
+                                <span id="resDistance" class="text-[11px] font-bold text-slate-400 mt-2">228 km</span>
+                            </div>
+
+                            <div class="flex-1 min-w-0 text-right">
+                                <div id="resDestCode" class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">ORN</div>
+                                <div id="resDestName" class="text-xs font-bold text-slate-500 truncate mt-0.5">Oran</div>
+                                <div id="resArrTime" class="font-display font-extrabold text-xl text-slate-900 mt-1.5">09:04</div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-2.5">
+                            <i data-lucide="git-commit-horizontal" class="w-4 h-4 text-sntf-blue shrink-0 mt-0.5"></i>
+                            <div class="text-xs">
+                                <span id="resStopsCount" class="font-bold text-slate-800 block">9 gares desservies</span>
+                                <span id="resStopsList" class="text-slate-500 leading-relaxed block mt-0.5">Youb • Télagh • Moulay Slissen • Sidi Ali Benyoub • Tabia • Boukhanifis • Sidi Khaled • Sidi Bel Abbès • Oued Tlélat</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="relative border-t-2 border-dashed border-slate-200">
+                        <div class="ticket-notch-left"></div>
+                        <div class="ticket-notch-right"></div>
+                    </div>
+
+                    <div class="p-5 sm:p-6 space-y-4">
+                        <div class="flex items-center justify-between text-xs">
+                            <span id="labelActiveTariff" class="text-slate-500 font-semibold">Tarif appliqué :</span>
+                            <span id="resActiveDiscountLabel" class="font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">Plein Tarif (0%)</span>
+                        </div>
+
+                        <div class="flex items-end justify-between pt-2 border-t border-slate-100">
+                            <div>
+                                <div class="flex items-center gap-1.5 mb-1">
+                                    <span id="labelTotalTariff" class="text-xs font-bold text-slate-500">Total à Payer</span>
+                                    <span id="discountSavingsBadge" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
+                                </div>
+                                <div class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 tracking-tight">
+                                    <span id="resTotalPrice">325</span> <span class="text-base font-extrabold text-sntf-blue">DZD</span>
+                                </div>
+                                <div class="text-[11px] font-semibold text-slate-400 mt-0.5">
+                                    <span id="tariffSubnote">1 Voy. • 2ème Cl. • Aller</span> • <span id="resBaseUnitPrice">325 DZD / billet</span>
+                                </div>
+                            </div>
+
+                            <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl shrink-0" title="Code d'embarquement SNTF">
+                                <svg class="w-12 h-12 text-slate-800" viewBox="0 0 36 36" fill="currentColor">
+                                    <path d="M2 2h10v10H2V2zm2 2v6h6V4H4zm2 2h2v2H6V6zm18-4h10v10H24V2zm2 2v6h6V4h-6zm2 2h2v2h-2V6zM2 24h10v10H2V24zm2 2v6h6v-6H4zm2 2h2v2H6v-2zm10-26h4v4h-4V2zm0 8h4v4h-4v-4zm-4 4h4v4h-4v-4zm8 0h4v4h-4v-4zm4 4h4v4h-4v-4zm-8 4h4v4h-4v-4zm-4 4h4v4h-4v-4zm8 4h4v4h-4v-4zm4-4h6v4h-6v-4zm0 8h6v2h-6v-2z"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5 pt-1 no-print">
+                            <button type="button" onclick="copyItinerary()" class="py-3 px-3 bg-sntf-blue hover:bg-sntf-dark text-white font-bold text-xs rounded-2xl shadow-md shadow-sntf-blue/20 flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                                <span id="btnCopyLabel">Partager / Copier</span>
+                            </button>
+                            <button type="button" onclick="window.print()" class="py-3 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-2xl border border-slate-200 flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                <span id="btnPrintLabel">Imprimer / PDF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Executive Footer & Credits -->
+        <footer class="pt-4 pb-6 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 no-print">
+            <div class="flex items-center gap-2 text-center sm:text-left">
+                <span class="w-2 h-2 rounded-full bg-sntf-blue shrink-0"></span>
+                <span>Barèmes officiels SNTF (Grille Régionale Oran–SBA–Saïda–Frenda & Grandes Lignes).</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="font-semibold text-slate-700">Développé par <strong>Bouarara Seif Ellah</strong></span>
+                <a href="https://www.facebook.com/share/1L1nQPjW6y/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-bold text-[#1877F2] hover:underline">
+                    <i data-lucide="facebook" class="w-3.5 h-3.5"></i>
+                    <span>Facebook</span>
+                </a>
+            </div>
+        </footer>
+    </main>
+
+    <!-- MOBILE NATIVE BOTTOM NAVIGATION BAR + LIVE FARE BAR -->
+    <nav class="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print">
+        <div onclick="switchMobileTab('ticket')" class="bg-sntf-light/90 border-b border-blue-100 px-4 py-1.5 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full bg-sntf-blue shrink-0"></span>
+                <span id="mobileBarRoute" class="text-[11px] font-bold text-slate-700 truncate">Saïda → Oran • 06:27 → 09:04</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-display font-extrabold text-sm text-sntf-blue"><span id="mobileBarPrice">325</span> DZD</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-sntf-blue"></i>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 h-14 px-2">
+            <button type="button" onclick="switchMobileTab('calculator')" id="tab-calculator" class="flex flex-col items-center justify-center gap-0.5 text-sntf-blue font-extrabold">
+                <i data-lucide="calculator" class="w-5 h-5"></i>
+                <span id="navCalcLabel" class="text-[10px]">Calculateur</span>
+            </button>
+            <button type="button" onclick="switchMobileTab('timetable')" id="tab-timetable" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 font-semibold">
+                <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                <span id="navTimeLabel" class="text-[10px]">Horaires SNTF</span>
+            </button>
+            <button type="button" onclick="switchMobileTab('ticket')" id="tab-ticket" class="flex flex-col items-center justify-center gap-0.5 text-slate-400 font-semibold relative">
+                <i data-lucide="ticket" class="w-5 h-5"></i>
+                <span id="navTicketLabel" class="text-[10px]">Mon Billet</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 backdrop-blur-md text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-bold flex items-center gap-2 -translate-y-12 opacity-0 pointer-events-none transition-all duration-300">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toastMessage">Billet copié</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 0. PWA SETUP (iOS APPLE-TOUCH-ICON, MANIFEST & OFFLINE SERVICE WORKER)
+        // =========================================================================
+        let deferredInstallPrompt = null;
+
+        function setupMobilePWA() {
+            // 1. Générer une icône d'application haute définition (512x512) pour iPhone & Android
+            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+                <defs>
+                    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#062458"/>
+                        <stop offset="100%" stop-color="#0B3D91"/>
+                    </linearGradient>
+                </defs>
+                <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+                <rect x="44" y="136" width="424" height="240" rx="44" fill="#FFFFFF"/>
+                <text x="256" y="252" text-anchor="middle" fill="#164673" font-family="Arial, sans-serif" font-weight="900" font-style="italic" font-size="96" letter-spacing="4">SNTF</text>
+                <text x="256" y="305" text-anchor="middle" fill="#164673" font-family="Arial, sans-serif" font-weight="700" font-size="24">الشركة الوطنية للنقل بالسكك الحديدية</text>
+                <text x="256" y="338" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-weight="700" font-size="16" letter-spacing="1.5">DIRECT • ALGÉRIE</text>
+            </svg>`;
+            const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+
+            const appleIcon = document.getElementById('appleTouchIcon');
+            if (appleIcon) appleIcon.href = iconDataUrl;
+
+            // 2. Injecter le Web App Manifest dynamiquement
+            const manifest = {
+                name: "SNTF Direct — Horaires & Tarifs",
+                short_name: "SNTF Direct",
+                description: "Calculateur officiel des horaires et tarifs SNTF Algérie par Bouarara Seif Ellah",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#062458",
+                theme_color: "#0B3D91",
+                orientation: "portrait",
+                icons: [
+                    { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                    { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                ]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const manifestLink = document.getElementById('appManifestLink');
+            if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+
+            // 3. Détection automatique iOS vs Android
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            selectInstallOS(isIOS ? 'ios' : 'android');
+
+            // 4. Intercepter l'invite native d'installation Chrome / Android
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const box = document.getElementById('nativeInstallBox');
+                if (box) box.classList.remove('hidden');
+            });
+
+            // 5. Enregistrer un Service Worker hors-ligne si supporté
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+                const swCode = `
+                    const CACHE_NAME = 'sntf-direct-v1';
+                    self.addEventListener('install', e => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('fetch', e => {
+                        e.respondWith(
+                            fetch(e.request).then(res => {
+                                const copy = res.clone();
+                                caches.open(CACHE_NAME).then(c => c.put(e.request, copy)).catch(() => {});
+                                return res;
+                            }).catch(() => caches.match(e.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                } catch (err) {}
+            }
+        }
+
+        function openInstallModal() {
+            const modal = document.getElementById('installModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeInstallModal() {
+            const modal = document.getElementById('installModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function selectInstallOS(os) {
+            const iosTab = document.getElementById('osTab-ios');
+            const andTab = document.getElementById('osTab-android');
+            const iosGuide = document.getElementById('osGuide-ios');
+            const andGuide = document.getElementById('osGuide-android');
+            if (!iosTab || !andTab) return;
+
+            if (os === 'ios') {
+                iosTab.className = 'py-2 rounded-lg text-xs font-extrabold bg-white text-sntf-blue shadow-sm transition-all flex items-center justify-center gap-1.5';
+                andTab.className = 'py-2 rounded-lg text-xs font-extrabold text-slate-600 transition-all flex items-center justify-center gap-1.5';
+                iosGuide.classList.remove('hidden');
+                andGuide.classList.add('hidden');
+            } else {
+                andTab.className = 'py-2 rounded-lg text-xs font-extrabold bg-white text-sntf-blue shadow-sm transition-all flex items-center justify-center gap-1.5';
+                iosTab.className = 'py-2 rounded-lg text-xs font-extrabold text-slate-600 transition-all flex items-center justify-center gap-1.5';
+                andGuide.classList.remove('hidden');
+                iosGuide.classList.add('hidden');
+            }
+        }
+
+        async function triggerNativeInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                closeInstallModal();
+                showToast('Application SNTF Direct installée !');
+            }
+            deferredInstallPrompt = null;
+        }
+
+        function downloadStandaloneFile() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'SNTF_Direct_App_Bouarara_Seif_Ellah.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Fichier application téléchargé !');
+        }
+
+        // =========================================================================
+        // 1. ALGERIAN RAIL NETWORK STATIONS & TRACK DISTANCES (SNTF)
+        // =========================================================================
+        const STATIONS = {
+            ALG: { fr: "Alger", ar: "الجزائر", en: "Algiers" },
+            AGH: { fr: "Alger (Agha)", ar: "الجزائر (آغا)", en: "Algiers (Agha)" },
+            AER: { fr: "Aéroport Houari-Boumédiène", ar: "مطار هواري بومدين", en: "Algiers Airport" },
+            ZRL: { fr: "Zéralda", ar: "زرالدة", en: "Zeralda" },
+            THN: { fr: "Thénia", ar: "الثنية", en: "Thenia" },
+            BLD: { fr: "Blida", ar: "البليدة", en: "Blida" },
+            AFF: { fr: "El Affroun", ar: "العفرون", en: "El Affroun" },
+            KHM: { fr: "Khemis Miliana", ar: "خميس مليانة", en: "Khemis Miliana" },
+            CHL: { fr: "Chlef", ar: "الشلف", en: "Chlef" },
+            RLZ: { fr: "Relizane", ar: "غليزان", en: "Relizane" },
+            MHD: { fr: "Mohammadia", ar: "المحمدية", en: "Mohammadia" },
+            ORN: { fr: "Oran", ar: "وهران", en: "Oran" },
+            OTL: { fr: "Oued Tlélat", ar: "وادي تليلات", en: "Oued Tlelat" },
+            SBA: { fr: "Sidi Bel Abbès", ar: "سيدي بلعباس", en: "Sidi Bel Abbes" },
+            SKH: { fr: "Sidi Khaled", ar: "سيدي خالد", en: "Sidi Khaled" },
+            BKH: { fr: "Boukhanifis", ar: "بوخنيفيس", en: "Boukhanifis" },
+            TAB: { fr: "Tabia", ar: "طابية", en: "Tabia" },
+            SAB: { fr: "Sidi Ali Benyoub", ar: "سيدي علي بن يوب", en: "Sidi Ali Benyoub" },
+            MSL: { fr: "Moulay Slissen", ar: "مولاي سليسن", en: "Moulay Slissen" },
+            TLG: { fr: "Télagh", ar: "تلاغ", en: "Telagh" },
+            YUB: { fr: "Youb", ar: "يوب", en: "Youb" },
+            TLM: { fr: "Tlemcen", ar: "تلمسان", en: "Tlemcen" },
+            SAI: { fr: "Saïda", ar: "سعيدة", en: "Saida" },
+            AKR: { fr: "Aïn Kermès", ar: "عين كرمس", en: "Ain Kermes" },
+            FRD: { fr: "Frenda", ar: "فرندة", en: "Frenda" },
+            MCH: { fr: "Mécheria", ar: "المشرية", en: "Mecheria" },
+            BEC: { fr: "Béchar", ar: "بشار", en: "Bechar" },
+            BMR: { fr: "Boumerdès", ar: "بومرداس", en: "Boumerdes" },
+            TZO: { fr: "Tizi Ouzou", ar: "تيزي وزو", en: "Tizi Ouzou" },
+            OAS: { fr: "Oued Aïssi", ar: "وادي عيسي", en: "Oued Aissi" },
+            BOU: { fr: "Bouira", ar: "البويرة", en: "Bouira" },
+            BJA: { fr: "Béjaïa", ar: "بجاية", en: "Bejaia" },
+            BBA: { fr: "Bordj Bou Arréridj", ar: "برج بوعريريج", en: "Bordj Bou Arreridj" },
+            STF: { fr: "Sétif", ar: "سطيف", en: "Setif" },
+            CST: { fr: "Constantine", ar: "قسنطينة", en: "Constantine" },
+            SKK: { fr: "Skikda", ar: "سكيكدة", en: "Skikda" },
+            ANN: { fr: "Annaba", ar: "عنابة", en: "Annaba" },
+            BAT: { fr: "Batna", ar: "باتنة", en: "Batna" },
+            BSK: { fr: "Biskra", ar: "بسكرة", en: "Biskra" },
+            TGG: { fr: "Touggourt", ar: "تقرت", en: "Touggourt" }
+        };
+
+        const TRACK_EDGES = [
+            ["ALG", "AGH", 2],
+            ["AGH", "AER", 19],
+            ["AGH", "ZRL", 28],
+            ["AGH", "BLD", 50],
+            ["BLD", "AFF", 18],
+            ["AFF", "KHM", 52],
+            ["KHM", "CHL", 89],
+            ["CHL", "RLZ", 87],
+            ["RLZ", "MHD", 49],
+            ["MHD", "ORN", 77],
+            ["ORN", "OTL", 27],
+            ["OTL", "SBA", 52],
+            ["SBA", "SKH", 12],
+            ["SKH", "BKH", 7],
+            ["BKH", "TAB", 4],
+            ["TAB", "SAB", 7],
+            ["SAB", "MSL", 17],
+            ["MSL", "TLG", 22],
+            ["TLG", "YUB", 42],
+            ["YUB", "SAI", 38],
+            ["SAI", "AKR", 102],
+            ["AKR", "FRD", 12],
+            ["SAI", "MCH", 148],
+            ["MCH", "BEC", 358],
+            ["SBA", "TLM", 86],
+            ["AGH", "BMR", 45],
+            ["BMR", "THN", 9],
+            ["THN", "TZO", 52],
+            ["TZO", "OAS", 14],
+            ["THN", "BOU", 69],
+            ["BOU", "BJA", 132],
+            ["BOU", "BBA", 115],
+            ["BBA", "STF", 70],
+            ["STF", "CST", 156],
+            ["CST", "SKK", 88],
+            ["CST", "ANN", 163],
+            ["CST", "BAT", 118],
+            ["BAT", "BSK", 121],
+            ["BSK", "TGG", 217]
+        ];
+
+        // =========================================================================
+        // 2. GRILLE OFFICIELLE SNTF : TARIFS RÉGIONAUX & HORAIRES RÉELS (2026)
+        // =========================================================================
+        const SAIDA_LINE_TARIFFS = {
+            "ORN-OTL": { km: 27, p2: 40 },
+            "ORN-SBA": { km: 79, p2: 110 },
+            "ORN-SKH": { km: 91, p2: 130 },
+            "ORN-BKH": { km: 98, p2: 135 },
+            "ORN-TAB": { km: 102, p2: 145 },
+            "ORN-SAB": { km: 109, p2: 150 },
+            "ORN-MSL": { km: 126, p2: 185 },
+            "ORN-TLG": { km: 148, p2: 215 },
+            "ORN-YUB": { km: 190, p2: 280 },
+            "ORN-SAI": { km: 228, p2: 325 },
+            "ORN-AKR": { km: 330, p2: 485 },
+            "ORN-FRD": { km: 342, p2: 500 },
+
+            "OTL-SBA": { km: 52, p2: 75 },
+            "OTL-SKH": { km: 64, p2: 90 },
+            "OTL-BKH": { km: 71, p2: 100 },
+            "OTL-TAB": { km: 75, p2: 110 },
+            "OTL-SAB": { km: 82, p2: 115 },
+            "OTL-MSL": { km: 99, p2: 135 },
+            "OTL-TLG": { km: 121, p2: 180 },
+            "OTL-YUB": { km: 163, p2: 235 },
+            "OTL-SAI": { km: 201, p2: 300 },
+            "OTL-AKR": { km: 303, p2: 440 },
+            "OTL-FRD": { km: 315, p2: 455 },
+
+            "SBA-SKH": { km: 12, p2: 30 },
+            "SBA-BKH": { km: 19, p2: 30 },
+            "SBA-TAB": { km: 23, p2: 35 },
+            "SBA-SAB": { km: 30, p2: 45 },
+            "SBA-MSL": { km: 47, p2: 65 },
+            "SBA-TLG": { km: 69, p2: 95 },
+            "SBA-YUB": { km: 111, p2: 155 },
+            "SBA-SAI": { km: 149, p2: 215 },
+            "SBA-AKR": { km: 251, p2: 370 },
+            "SBA-FRD": { km: 263, p2: 385 },
+
+            "SKH-BKH": { km: 7, p2: 30 },
+            "SKH-TAB": { km: 11, p2: 30 },
+            "SKH-SAB": { km: 18, p2: 30 },
+            "SKH-MSL": { km: 35, p2: 50 },
+            "SKH-TLG": { km: 57, p2: 80 },
+            "SKH-YUB": { km: 99, p2: 135 },
+            "SKH-SAI": { km: 137, p2: 200 },
+            "SKH-AKR": { km: 239, p2: 340 },
+            "SKH-FRD": { km: 251, p2: 370 },
+
+            "BKH-TAB": { km: 4, p2: 30 },
+            "BKH-SAB": { km: 11, p2: 30 },
+            "BKH-MSL": { km: 28, p2: 45 },
+            "BKH-TLG": { km: 50, p2: 75 },
+            "BKH-YUB": { km: 92, p2: 130 },
+            "BKH-SAI": { km: 130, p2: 195 },
+            "BKH-AKR": { km: 232, p2: 340 },
+            "BKH-FRD": { km: 244, p2: 355 },
+
+            "TAB-SAB": { km: 7, p2: 30 },
+            "TAB-MSL": { km: 24, p2: 40 },
+            "TAB-TLG": { km: 46, p2: 65 },
+            "TAB-YUB": { km: 88, p2: 125 },
+            "TAB-SAI": { km: 126, p2: 185 },
+            "TAB-AKR": { km: 228, p2: 325 },
+            "TAB-FRD": { km: 240, p2: 355 },
+
+            "SAB-MSL": { km: 17, p2: 30 },
+            "SAB-TLG": { km: 39, p2: 55 },
+            "SAB-YUB": { km: 81, p2: 115 },
+            "SAB-SAI": { km: 119, p2: 165 },
+            "SAB-AKR": { km: 221, p2: 325 },
+            "SAB-FRD": { km: 233, p2: 340 },
+
+            "MSL-TLG": { km: 22, p2: 35 },
+            "MSL-YUB": { km: 64, p2: 90 },
+            "MSL-SAI": { km: 102, p2: 145 },
+            "MSL-AKR": { km: 204, p2: 300 },
+            "MSL-FRD": { km: 216, p2: 315 },
+
+            "TLG-YUB": { km: 42, p2: 60 },
+            "TLG-SAI": { km: 80, p2: 115 },
+            "TLG-AKR": { km: 182, p2: 265 },
+            "TLG-FRD": { km: 194, p2: 280 },
+
+            "YUB-SAI": { km: 38, p2: 55 },
+            "YUB-AKR": { km: 140, p2: 210 },
+            "YUB-FRD": { km: 152, p2: 225 },
+
+            "SAI-AKR": { km: 102, p2: 145 },
+            "SAI-FRD": { km: 114, p2: 155 },
+
+            "AKR-FRD": { km: 12, p2: 30 }
+        };
+
+        function getSaidaLineOfficialEntry(a, b) {
+            return SAIDA_LINE_TARIFFS[`${a}-${b}`] || SAIDA_LINE_TARIFFS[`${b}-${a}`] || null;
+        }
+
+        const OFFICIAL_SERVICES = [
+            { num: "B264/65/66", origin: "SAI", dest: "ORN", dep: "06:27", durMin: 157, type: "regional", base2nd: 325, base1st: 440 },
+            { num: "B261/62/63", origin: "ORN", dest: "SAI", dep: "15:20", durMin: 157, type: "regional", base2nd: 325, base1st: 440 },
+            { num: "B282", origin: "BEC", dest: "ORN", dep: "21:00", durMin: 611, type: "night", base2nd: 975, base1st: 1370 },
+            { num: "B280/281", origin: "ORN", dest: "BEC", dep: "19:30", durMin: 610, type: "night", base2nd: 975, base1st: 1370 },
+            { num: "B282-S", origin: "SAI", dest: "ORN", dep: "04:34", durMin: 157, type: "night", base2nd: 325, base1st: 440 },
+            { num: "B280-S", origin: "ORN", dest: "SAI", dep: "19:30", durMin: 157, type: "night", base2nd: 325, base1st: 440 },
+            { num: "1001 CORADIA", origin: "ALG", dest: "ORN", dep: "08:00", durMin: 275, type: "coradia", base2nd: 1360, base1st: 1860 },
+            { num: "1003 CORADIA", origin: "ALG", dest: "ORN", dep: "15:00", durMin: 275, type: "coradia", base2nd: 1360, base1st: 1860 },
+            { num: "1002 CORADIA", origin: "ORN", dest: "ALG", dep: "08:00", durMin: 278, type: "coradia", base2nd: 1360, base1st: 1860 },
+            { num: "1004 CORADIA", origin: "ORN", dest: "ALG", dep: "15:00", durMin: 278, type: "coradia", base2nd: 1360, base1st: 1860 },
+            { num: "14 CORADIA", origin: "AGH", dest: "BJA", dep: "07:25", durMin: 230, type: "coradia", base2nd: 660, base1st: 910 },
+            { num: "16 GL", origin: "AGH", dest: "BJA", dep: "16:40", durMin: 245, type: "regional", base2nd: 580, base1st: 790 },
+            { num: "201 CORADIA", origin: "ALG", dest: "CST", dep: "07:25", durMin: 385, type: "coradia", base2nd: 1290, base1st: 1750 },
+            { num: "202 CORADIA", origin: "CST", dest: "ALG", dep: "06:40", durMin: 385, type: "coradia", base2nd: 1290, base1st: 1750 },
+            { num: "305 CORADIA", origin: "ALG", dest: "BAT", dep: "13:15", durMin: 409, type: "coradia", base2nd: 1320, base1st: 1790 },
+            { num: "B1/2 NUIT", origin: "AGH", dest: "ANN", dep: "18:43", durMin: 645, type: "night", base2nd: 900, base1st: 1270 },
+            { num: "TGG-1", origin: "ALG", dest: "TGG", dep: "18:10", durMin: 790, type: "night", base2nd: 1650, base1st: 2250 },
+            { num: "CST-ANN", origin: "CST", dest: "ANN", dep: "06:15", durMin: 155, type: "regional", base2nd: 340, base1st: 460 },
+            { num: "AER-01", origin: "AGH", dest: "AER", dep: "05:00", durMin: 20, type: "suburban", base2nd: 80, base1st: 110 },
+            { num: "1027", origin: "AGH", dest: "BLD", dep: "06:23", durMin: 51, type: "suburban", base2nd: 90, base1st: 125 },
+            { num: "ZRL-04", origin: "AGH", dest: "ZRL", dep: "07:00", durMin: 42, type: "suburban", base2nd: 70, base1st: 95 },
+            { num: "OAS-02", origin: "THN", dest: "OAS", dep: "07:15", durMin: 64, type: "suburban", base2nd: 110, base1st: 150 }
+        ];
+
+        const DISCOUNT_PROFILES = [
+            { id: "1.0", mult: 1.0, fr: "Plein Tarif / Adulte (0%)", ar: "التعريفة الكاملة / بالغ (0%)", en: "Full Fare / Adult (0%)" },
+            { id: "0.50-dgsn", mult: 0.50, fr: "Réduction DGSN (-50%)", ar: "تخفيض الأمن الوطني DGSN (-50%)", en: "DGSN Reduction (-50%)" },
+            { id: "0.70-famille", mult: 0.70, fr: "Offre Famille Nombreuse (-30%)", ar: "عرض العائلات الكبيرة (-30%)", en: "Large Family Offer (-30%)" },
+            { id: "0.80-3age", mult: 0.80, fr: "Carte 3ème Âge (-20%)", ar: "بطاقة كبار السن (-20%)", en: "Senior 3rd Age Card (-20%)" },
+            { id: "0.70-student", mult: 0.70, fr: "Carte Étudiant / Jeune (-30%)", ar: "بطاقة الطالب / الشباب (-30%)", en: "Student / Youth Card (-30%)" },
+            { id: "0.60-moudjahid", mult: 0.60, fr: "Carte Moudjahid / Retraité (-40%)", ar: "بطاقة مجاهد / متقاعد (-40%)", en: "Veteran / Retiree (-40%)" },
+            { id: "0.50-child", mult: 0.50, fr: "Enfant 4–12 ans (-50%)", ar: "طفل 4–12 سنة (-50%)", en: "Child 4–12 yrs (-50%)" },
+            { id: "0.75-sub", mult: 0.75, fr: "Abonnement Hebdo / Mensuel (-25%)", ar: "اشتراك أسبوعي / شهري (-25%)", en: "Weekly / Monthly Pass (-25%)" },
+            { id: "0.00-infant", mult: 0.00, fr: "Enfant < 4 ans (Gratuit)", ar: "رضيع أقل من 4 سنوات (مجاني)", en: "Infant < 4 yrs (Free)" }
+        ];
+
+        const TRANSLATIONS = {
+            fr: {
+                headerTitle: "SNTF Direct",
+                installBtnLabel: "Installer",
+                labelPopularRoutes: "Lignes :",
+                labelOrigin: "Gare de Départ",
+                labelDest: "Gare d'Arrivée",
+                labelDepartureTime: "Départs Officiels SNTF",
+                labelTripType: "Type de Trajet",
+                btnOneWay: "Aller Simple",
+                btnRoundTrip: "Aller-Retour (-10%)",
+                sectionTrainTitle: "Gamme de Train & Confort",
+                trainCoradiaName: "Coradia / GL",
+                trainCoradiaDesc: "Clim • Wi-Fi",
+                trainRegionalName: "Autorail",
+                trainRegionalDesc: "Inter-Wilaya",
+                trainSuburbanName: "Banlieue",
+                trainSuburbanDesc: "Tarif zonal",
+                trainNightName: "Couchette",
+                trainNightDesc: "Longue dist.",
+                labelClass2: "2ème Classe",
+                labelClass1: "1ère Classe (+35%)",
+                sectionPassengerTitle: "Voyageurs & Réductions SNTF",
+                labelPassengers: "Voyageurs",
+                labelDiscount: "Carte / Tarif Réduit",
+                explorerTitle: "Grille Officielle SNTF — Horaires & Tarifs",
+                explorerSubtitle: "Touchez un train pour charger son horaire réel et son billet.",
+                ticketBadgeHeader: "Billet Électronique SNTF",
+                labelActiveTariff: "Tarif appliqué :",
+                labelTotalTariff: "Total à Payer",
+                btnCopyLabel: "Partager / Copier",
+                btnPrintLabel: "Imprimer / PDF",
+                navCalcLabel: "Calculateur",
+                navTimeLabel: "Horaires SNTF",
+                navTicketLabel: "Mon Billet"
+            },
+            ar: {
+                headerTitle: "الجزائرية للقطارات",
+                installBtnLabel: "تثبيت",
+                labelPopularRoutes: "الخطوط :",
+                labelOrigin: "محطة الانطلاق",
+                labelDest: "محطة الوصول",
+                labelDepartureTime: "مواقيت الانطلاق الرسمية",
+                labelTripType: "نوع الرحلة",
+                btnOneWay: "ذهاب فقط",
+                btnRoundTrip: "ذهاب وإياب (-10%)",
+                sectionTrainTitle: "نوع القطار والدرجة",
+                trainCoradiaName: "كوراديا / خطوط كبرى",
+                trainCoradiaDesc: "مكيف • سريع",
+                trainRegionalName: "قطار جهوي",
+                trainRegionalDesc: "بين الولايات",
+                trainSuburbanName: "قطار الضواحي",
+                trainSuburbanDesc: "تعريفة حضرية",
+                trainNightName: "قطار ليلي",
+                trainNightDesc: "مسافات طويلة",
+                labelClass2: "الدرجة الثانية",
+                labelClass1: "الدرجة الأولى (+35%)",
+                sectionPassengerTitle: "المسافرون والتخفيضات",
+                labelPassengers: "المسافرون",
+                labelDiscount: "بطاقة التخفيض",
+                explorerTitle: "الجدول الرسمي للرحلات والتعريفات SNTF",
+                explorerSubtitle: "اضغط على أي قطار لتحميل توقيته الرسمي وتذكرته.",
+                ticketBadgeHeader: "تذكرة إلكترونية SNTF",
+                labelActiveTariff: "التعريفة المطبقة :",
+                labelTotalTariff: "المبلغ الإجمالي",
+                btnCopyLabel: "نسخ / مشاركة",
+                btnPrintLabel: "طباعة / PDF",
+                navCalcLabel: "الحاسبة",
+                navTimeLabel: "المواقيت",
+                navTicketLabel: "تذكرتي"
+            },
+            en: {
+                headerTitle: "SNTF Direct",
+                installBtnLabel: "Install",
+                labelPopularRoutes: "Lines:",
+                labelOrigin: "Departure Station",
+                labelDest: "Arrival Station",
+                labelDepartureTime: "Official SNTF Departures",
+                labelTripType: "Trip Type",
+                btnOneWay: "One-Way",
+                btnRoundTrip: "Round-Trip (-10%)",
+                sectionTrainTitle: "Train Service & Class",
+                trainCoradiaName: "Coradia / Intercity",
+                trainCoradiaDesc: "A/C • Express",
+                trainRegionalName: "Regional Rail",
+                trainRegionalDesc: "Inter-Wilaya",
+                trainSuburbanName: "Suburban",
+                trainSuburbanDesc: "Zone fare",
+                trainNightName: "Night Sleeper",
+                trainNightDesc: "Long-haul",
+                labelClass2: "2nd Class",
+                labelClass1: "1st Class (+35%)",
+                sectionPassengerTitle: "Passengers & SNTF Discounts",
+                labelPassengers: "Passengers",
+                labelDiscount: "Discount Card / Profile",
+                explorerTitle: "Official SNTF Timetable & Tariff Grid",
+                explorerSubtitle: "Tap any train to load its official schedule and ticket.",
+                ticketBadgeHeader: "SNTF Electronic Ticket",
+                labelActiveTariff: "Applied Tariff:",
+                labelTotalTariff: "Total Fare",
+                btnCopyLabel: "Share / Copy",
+                btnPrintLabel: "Print / PDF",
+                navCalcLabel: "Calculator",
+                navTimeLabel: "Timetable",
+                navTicketLabel: "My Ticket"
+            }
+        };
+
+        // =========================================================================
+        // 3. DIJKSTRA SHORTEST-PATH ENGINE & TARIFF CALCULATOR
+        // =========================================================================
+        function findShortestRailPath(startCode, endCode) {
+            if (startCode === endCode) return { path: [startCode], distance: 0 };
+
+            const adj = {};
+            Object.keys(STATIONS).forEach(k => { adj[k] = []; });
+            TRACK_EDGES.forEach(([u, v, w]) => {
+                if (adj[u] && adj[v]) {
+                    adj[u].push({ node: v, weight: w });
+                    adj[v].push({ node: u, weight: w });
+                }
+            });
+
+            const dist = {};
+            const prev = {};
+            const visited = new Set();
+            Object.keys(STATIONS).forEach(k => { dist[k] = Infinity; prev[k] = null; });
+            dist[startCode] = 0;
+
+            while (visited.size < Object.keys(STATIONS).length) {
+                let u = null;
+                let minD = Infinity;
+                for (const node in dist) {
+                    if (!visited.has(node) && dist[node] < minD) {
+                        minD = dist[node];
+                        u = node;
+                    }
+                }
+                if (!u || u === endCode) break;
+                visited.add(u);
+
+                for (const edge of adj[u]) {
+                    if (!visited.has(edge.node)) {
+                        const alt = dist[u] + edge.weight;
+                        if (alt < dist[edge.node]) {
+                            dist[edge.node] = alt;
+                            prev[edge.node] = u;
+                        }
+                    }
+                }
+            }
+
+            const path = [];
+            let curr = endCode;
+            while (curr) {
+                path.unshift(curr);
+                curr = prev[curr];
+            }
+            return {
+                path: path.length > 1 ? path : [startCode, endCode],
+                distance: dist[endCode] === Infinity ? 120 : dist[endCode]
+            };
+        }
+
+        function addMinutesToTime(timeStr, minsToAdd) {
+            const [hStr, mStr] = timeStr.split(':');
+            const total = (parseInt(hStr, 10) * 60 + parseInt(mStr, 10) + Math.round(minsToAdd)) % 1440;
+            const hh = String(Math.floor(total / 60)).padStart(2, '0');
+            const mm = String(total % 60).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function formatDuration(mins) {
+            const h = Math.floor(mins / 60);
+            const m = Math.round(mins % 60);
+            return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m} min`;
+        }
+
+        function roundSntfFare(val) {
+            if (val <= 0) return 0;
+            return Math.ceil(val / 5) * 5;
+        }
+
+        function computeFareForRoute(originId, destId, trainTier, overrideSrv = null) {
+            const routeInfo = findShortestRailPath(originId, destId);
+            const matrixEntry = getSaidaLineOfficialEntry(originId, destId);
+            const distanceKm = matrixEntry ? matrixEntry.km : routeInfo.distance;
+
+            let unitBase = 0;
+            if (overrideSrv) {
+                unitBase = selectedClass === '1st' ? overrideSrv.base1st : overrideSrv.base2nd;
+            } else if (matrixEntry && (trainTier === 'regional' || trainTier === 'night')) {
+                unitBase = selectedClass === '1st' ? roundSntfFare(matrixEntry.p2 * 1.35) : matrixEntry.p2;
+            } else {
+                const ratePerKm = trainTier === 'coradia' ? 3.25 : (trainTier === 'suburban' ? 1.85 : 2.35);
+                const minFare = trainTier === 'suburban' ? 40 : 60;
+                const base2nd = Math.max(minFare, roundSntfFare(distanceKm * ratePerKm));
+                unitBase = selectedClass === '1st' ? roundSntfFare(base2nd * 1.35) : base2nd;
+            }
+
+            const discObj = DISCOUNT_PROFILES.find(d => d.id === activeDiscountId) || DISCOUNT_PROFILES[0];
+            const discountedSingle = roundSntfFare(unitBase * discObj.mult);
+            const tripMult = isRoundTrip ? 1.8 : 1.0;
+            const unitFinal = roundSntfFare(discountedSingle * tripMult);
+            const totalFinal = unitFinal * passengerCount;
+            const fullTotal = roundSntfFare(unitBase * tripMult) * passengerCount;
+
+            return {
+                routeInfo,
+                distanceKm,
+                unitBase,
+                unitFinal,
+                totalFinal,
+                fullTotal,
+                discObj
+            };
+        }
+
+        function calculateAndRender() {
+            const originId = document.getElementById('originSelect').value;
+            const destId = document.getElementById('destinationSelect').value;
+            const fare = computeFareForRoute(originId, destId, selectedTrain, activeServiceOverride);
+
+            const originName = STATIONS[originId][currentLang] || STATIONS[originId].fr;
+            const destName = STATIONS[destId][currentLang] || STATIONS[destId].fr;
+
+            let depTime = '06:27';
+            let durMin = 157;
+            let trainNum = 'SNTF-REG';
+
+            if (activeServiceOverride) {
+                depTime = activeServiceOverride.dep;
+                durMin = activeServiceOverride.durMin;
+                trainNum = `N° ${activeServiceOverride.num}`;
+            } else {
+                const rawTime = document.getElementById('departureTimeSelect').value || 'est-06:27';
+                depTime = rawTime.replace('est-', '');
+                const speedKmh = selectedTrain === 'coradia' ? 86 : (selectedTrain === 'suburban' ? 52 : 68);
+                durMin = originId === destId ? 0 : Math.max(20, Math.round((fare.distanceKm / speedKmh) * 60));
+                trainNum = selectedTrain === 'coradia' ? 'CORADIA' : (selectedTrain === 'night' ? 'NUIT GL' : (selectedTrain === 'suburban' ? 'BANLIEUE' : 'AUTORAIL'));
+            }
+
+            const arrTime = addMinutesToTime(depTime, durMin);
+            const durText = formatDuration(durMin);
+
+            document.getElementById('resOriginCode').textContent = originId;
+            document.getElementById('resOriginName').textContent = originName;
+            document.getElementById('resDepTime').textContent = depTime;
+
+            document.getElementById('resDestCode').textContent = destId;
+            document.getElementById('resDestName').textContent = destName;
+            document.getElementById('resArrTime').textContent = arrTime;
+
+            document.getElementById('resDurationTop').textContent = durText;
+            document.getElementById('resDistance').textContent = `${fare.distanceKm} km`;
+            document.getElementById('resTrainNumber').textContent = trainNum;
+
+            const tierLabels = {
+                coradia: TRANSLATIONS[currentLang].trainCoradiaName,
+                regional: TRANSLATIONS[currentLang].trainRegionalName,
+                suburban: TRANSLATIONS[currentLang].trainSuburbanName,
+                night: TRANSLATIONS[currentLang].trainNightName
+            };
+            document.getElementById('resTrainBadge').textContent = tierLabels[selectedTrain] || 'Autorail';
+
+            const middleStops = fare.routeInfo.path.slice(1, -1).map(c => STATIONS[c][currentLang] || STATIONS[c].fr);
+            const stopsCountEl = document.getElementById('resStopsCount');
+            const stopsListEl = document.getElementById('resStopsList');
+            if (middleStops.length === 0) {
+                stopsCountEl.textContent = currentLang === 'ar' ? 'رحلة مباشرة بدون توقف' : (currentLang === 'en' ? 'Direct service' : 'Dessertes directes');
+                stopsListEl.textContent = `${originName} → ${destName}`;
+            } else {
+                stopsCountEl.textContent = currentLang === 'ar'
+                    ? `${middleStops.length} محطات توقف`
+                    : (currentLang === 'en' ? `${middleStops.length} intermediate stops` : `${middleStops.length} gares desservies`);
+                stopsListEl.textContent = middleStops.join(' • ');
+            }
+
+            document.getElementById('resActiveDiscountLabel').textContent = fare.discObj[currentLang] || fare.discObj.fr;
+            const totalEl = document.getElementById('resTotalPrice');
+            totalEl.textContent = fare.totalFinal.toLocaleString('fr-FR');
+            totalEl.classList.remove('price-pop');
+            void totalEl.offsetWidth;
+            totalEl.classList.add('price-pop');
+
+            const savings = fare.fullTotal - fare.totalFinal;
+            const savingsBadge = document.getElementById('discountSavingsBadge');
+            if (savings > 0) {
+                savingsBadge.textContent = `-${savings.toLocaleString('fr-FR')} DZD`;
+                savingsBadge.classList.remove('hidden');
+            } else {
+                savingsBadge.classList.add('hidden');
+            }
+
+            const classText = selectedClass === '1st' ? '1ère Cl.' : '2ème Cl.';
+            const tripText = isRoundTrip ? 'A/R' : 'Aller';
+            document.getElementById('tariffSubnote').textContent = `${passengerCount} Voy. • ${classText} • ${tripText}`;
+            document.getElementById('resBaseUnitPrice').textContent = `${fare.unitFinal.toLocaleString('fr-FR')} DZD / billet`;
+
+            document.getElementById('mobileBarRoute').textContent = `${originName} → ${destName} • ${depTime} → ${arrTime}`;
+            document.getElementById('mobileBarPrice').textContent = fare.totalFinal.toLocaleString('fr-FR');
+        }
+
+        function renderOfficialTimetable() {
+            const container = document.getElementById('officialTimetableCards');
+            if (!container) return;
+            const query = (document.getElementById('timetableSearchInput')?.value || '').trim().toLowerCase();
+            const tierFilter = document.getElementById('timetableTierFilter')?.value || 'all';
+
+            container.innerHTML = '';
+
+            const filtered = OFFICIAL_SERVICES.filter(srv => {
+                if (tierFilter !== 'all' && srv.type !== tierFilter) return false;
+                if (!query) return true;
+                const oName = (STATIONS[srv.origin]?.fr || '').toLowerCase();
+                const dName = (STATIONS[srv.dest]?.fr || '').toLowerCase();
+                const oAr = (STATIONS[srv.origin]?.ar || '').toLowerCase();
+                const dAr = (STATIONS[srv.dest]?.ar || '').toLowerCase();
+                return oName.includes(query) || dName.includes(query) || oAr.includes(query) || dAr.includes(query) || srv.num.toLowerCase().includes(query);
+            });
+
+            filtered.forEach(srv => {
+                const oName = STATIONS[srv.origin][currentLang] || STATIONS[srv.origin].fr;
+                const dName = STATIONS[srv.dest][currentLang] || STATIONS[srv.dest].fr;
+                const arrTime = addMinutesToTime(srv.dep, srv.durMin);
+                const fare = computeFareForRoute(srv.origin, srv.dest, srv.type, srv);
+
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-sntf-light/70 border border-slate-200/80 hover:border-sntf-blue transition-all flex flex-col justify-between gap-2.5 active:scale-[0.98]';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white text-sntf-blue border border-slate-200">Train ${srv.num}</span>
+                        <span class="text-[11px] font-bold text-slate-500">${formatDuration(srv.durMin)}</span>
+                    </div>
+                    <div class="flex items-center justify-between w-full">
+                        <div>
+                            <div class="font-display font-bold text-xs sm:text-sm text-slate-900">${oName} → ${dName}</div>
+                            <div class="text-xs font-extrabold text-sntf-blue mt-0.5">${srv.dep} <span class="text-slate-400 font-normal">→</span> ${arrTime}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-display font-extrabold text-base text-slate-900">${fare.totalFinal.toLocaleString('fr-FR')} <span class="text-[10px] text-sntf-blue">DZD</span></div>
+                            <div class="text-[10px] text-slate-400 font-semibold">${selectedClass === '1st' ? '1ère Cl.' : '2ème Cl.'}</div>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => {
+                    document.getElementById('originSelect').value = srv.origin;
+                    document.getElementById('destinationSelect').value = srv.dest;
+                    syncRouteSchedules(false);
+                    const matching = OFFICIAL_SERVICES.filter(s => s.origin === srv.origin && s.dest === srv.dest);
+                    const idx = matching.findIndex(s => s.num === srv.num && s.dep === srv.dep);
+                    if (idx >= 0) document.getElementById('departureTimeSelect').value = String(idx);
+                    activeServiceOverride = srv;
+                    setTrainType(srv.type, false);
+                    calculateAndRender();
+                    showToast(`${oName} → ${dName} (${srv.dep})`);
+                    if (window.innerWidth < 1024) switchMobileTab('ticket');
+                };
+                container.appendChild(card);
+            });
+        }
+
+        // =========================================================================
+        // 4. APPLICATION STATE & INITIALIZATION
+        // =========================================================================
+        let currentLang = localStorage.getItem('sntf_lang') || 'fr';
+        let selectedTrain = 'regional';
+        let selectedClass = '2nd';
+        let isRoundTrip = false;
+        let passengerCount = 1;
+        let activeDiscountId = localStorage.getItem('sntf_discount') || '1.0';
+        let activeServiceOverride = null;
+
+        function closeSplashScreen() {
+            const splash = document.getElementById('splashScreen');
+            if (!splash || splash.dataset.closed === '1') return;
+            splash.dataset.closed = '1';
+            splash.style.opacity = '0';
+            splash.style.transform = 'scale(1.03)';
+            splash.style.pointerEvents = 'none';
+            setTimeout(() => { splash.style.display = 'none'; }, 700);
+        }
+
+        function switchMobileTab(tabName) {
+            if (window.innerWidth >= 1024) return;
+            const views = ['calculator', 'timetable', 'ticket'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                const btn = document.getElementById(`tab-${v}`);
+                if (!el || !btn) return;
+                if (v === tabName) {
+                    el.classList.remove('hidden');
+                    btn.classList.remove('text-slate-400', 'font-semibold');
+                    btn.classList.add('text-sntf-blue', 'font-extrabold');
+                } else {
+                    el.classList.add('hidden');
+                    btn.classList.remove('text-sntf-blue', 'font-extrabold');
+                    btn.classList.add('text-slate-400', 'font-semibold');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function populateStations() {
+            const originSel = document.getElementById('originSelect');
+            const destSel = document.getElementById('destinationSelect');
+            const prevOrigin = originSel.value || 'SAI';
+            const prevDest = destSel.value || 'ORN';
+
+            originSel.innerHTML = '';
+            destSel.innerHTML = '';
+
+            Object.keys(STATIONS).forEach(code => {
+                const label = `${STATIONS[code][currentLang] || STATIONS[code].fr} (${code})`;
+                originSel.add(new Option(label, code));
+                destSel.add(new Option(label, code));
+            });
+
+            originSel.value = STATIONS[prevOrigin] ? prevOrigin : 'SAI';
+            destSel.value = STATIONS[prevDest] ? prevDest : 'ORN';
+        }
+
+        function populateDiscounts() {
+            const sel = document.getElementById('discountSelect');
+            sel.innerHTML = '';
+            DISCOUNT_PROFILES.forEach(d => {
+                sel.add(new Option(d[currentLang] || d.fr, d.id));
+            });
+            sel.value = activeDiscountId;
+        }
+
+        function syncRouteSchedules(autoSelectTier = false) {
+            const originId = document.getElementById('originSelect').value;
+            const destId = document.getElementById('destinationSelect').value;
+            const timeSel = document.getElementById('departureTimeSelect');
+            const badge = document.getElementById('officialScheduleBadge');
+            timeSel.innerHTML = '';
+
+            const matching = OFFICIAL_SERVICES.filter(s => s.origin === originId && s.dest === destId);
+            const matrixEntry = getSaidaLineOfficialEntry(originId, destId);
+
+            if (autoSelectTier && matrixEntry) {
+                setTrainType('regional', false);
+            }
+
+            if (matching.length > 0) {
+                matching.forEach((srv, idx) => {
+                    const arrStr = addMinutesToTime(srv.dep, srv.durMin);
+                    timeSel.add(new Option(`${srv.dep} → ${arrStr} (Train ${srv.num})`, String(idx)));
+                });
+                activeServiceOverride = matching[0];
+                if (autoSelectTier) setTrainType(matching[0].type, false);
+                badge.textContent = currentLang === 'ar' ? 'توقيت رسمي' : (currentLang === 'en' ? 'Official Time' : 'Horaire Réel');
+                badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+            } else {
+                const defaults = ['06:27', '08:00', '12:30', '15:20', '18:30'];
+                defaults.forEach(t => timeSel.add(new Option(`${t} (Estimé réseau)`, `est-${t}`)));
+                activeServiceOverride = null;
+                badge.textContent = matrixEntry
+                    ? (currentLang === 'ar' ? 'تعريفة رسمية' : (currentLang === 'en' ? 'Official Tariff' : 'Tarif Officiel'))
+                    : (currentLang === 'ar' ? 'تقديري' : (currentLang === 'en' ? 'Estimated' : 'Estimé'));
+                badge.className = matrixEntry
+                    ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-sntf-blue border border-blue-200'
+                    : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+            }
+        }
+
+        function onRouteChange() {
+            syncRouteSchedules(true);
+            calculateAndRender();
+        }
+
+        function onOfficialTimeChange() {
+            const originId = document.getElementById('originSelect').value;
+            const destId = document.getElementById('destinationSelect').value;
+            const val = document.getElementById('departureTimeSelect').value;
+            const matching = OFFICIAL_SERVICES.filter(s => s.origin === originId && s.dest === destId);
+            if (!val.startsWith('est-') && matching[Number(val)]) {
+                activeServiceOverride = matching[Number(val)];
+                setTrainType(activeServiceOverride.type, false);
+            } else {
+                activeServiceOverride = null;
+            }
+            calculateAndRender();
+        }
+
+        function applyQuickRoute(orig, dest) {
+            document.getElementById('originSelect').value = orig;
+            document.getElementById('destinationSelect').value = dest;
+            onRouteChange();
+        }
+
+        function swapStations() {
+            const originSel = document.getElementById('originSelect');
+            const destSel = document.getElementById('destinationSelect');
+            const tmp = originSel.value;
+            originSel.value = destSel.value;
+            destSel.value = tmp;
+            onRouteChange();
+        }
+
+        function setTrainType(type, triggerCalc = true) {
+            selectedTrain = type;
+            document.querySelectorAll('.train-card').forEach(card => {
+                const isSelected = card.dataset.train === type;
+                card.className = isSelected
+                    ? 'train-card p-3 rounded-2xl border-2 border-sntf-blue bg-sntf-light/50 text-left transition-all'
+                    : 'train-card p-3 rounded-2xl border border-slate-200 bg-white text-left transition-all';
+            });
+            if (triggerCalc) calculateAndRender();
+        }
+
+        function setClass(cls) {
+            selectedClass = cls;
+            const btn2 = document.getElementById('btnClass2');
+            const btn1 = document.getElementById('btnClass1');
+            btn2.className = cls === '2nd'
+                ? 'py-2.5 px-3 rounded-xl border-2 border-sntf-blue bg-sntf-light/50 text-sntf-blue font-bold text-xs flex items-center justify-center gap-1.5 transition-all'
+                : 'py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all';
+            btn1.className = cls === '1st'
+                ? 'py-2.5 px-3 rounded-xl border-2 border-sntf-blue bg-sntf-light/50 text-sntf-blue font-bold text-xs flex items-center justify-center gap-1.5 transition-all'
+                : 'py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition-all';
+            calculateAndRender();
+        }
+
+        function setTripType(round) {
+            isRoundTrip = round;
+            document.getElementById('btnOneWay').className = !round
+                ? 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-sntf-blue shadow-sm transition-all'
+                : 'py-2 px-2 rounded-lg text-xs font-bold text-slate-600 transition-all';
+            document.getElementById('btnRoundTrip').className = round
+                ? 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-sntf-blue shadow-sm transition-all'
+                : 'py-2 px-2 rounded-lg text-xs font-bold text-slate-600 transition-all';
+            calculateAndRender();
+            renderOfficialTimetable();
+        }
+
+        function updatePassengers(delta) {
+            passengerCount = Math.min(12, Math.max(1, passengerCount + delta));
+            document.getElementById('passengerCountDisplay').textContent = passengerCount;
+            calculateAndRender();
+            renderOfficialTimetable();
+        }
+
+        function quickSelectDiscount(id) {
+            activeDiscountId = id;
+            localStorage.setItem('sntf_discount', id);
+            document.getElementById('discountSelect').value = id;
+            syncDiscountPills();
+            calculateAndRender();
+            renderOfficialTimetable();
+        }
+
+        function onDiscountDropdownChange() {
+            activeDiscountId = document.getElementById('discountSelect').value;
+            localStorage.setItem('sntf_discount', activeDiscountId);
+            syncDiscountPills();
+            calculateAndRender();
+            renderOfficialTimetable();
+        }
+
+        function syncDiscountPills() {
+            document.querySelectorAll('.disc-pill').forEach(pill => {
+                const active = pill.dataset.disc === activeDiscountId;
+                pill.className = active
+                    ? 'disc-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-sntf-blue text-white shadow-sm transition-all'
+                    : 'disc-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 transition-all';
+            });
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('sntf_lang', lang);
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+            ['fr', 'ar', 'en'].forEach(l => {
+                const btn = document.getElementById(`lang-${l}`);
+                if (!btn) return;
+                btn.className = l === lang
+                    ? 'px-2 py-1 rounded-lg text-[11px] font-bold transition-all bg-white text-sntf-blue shadow-sm'
+                    : 'px-2 py-1 rounded-lg text-[11px] font-bold transition-all text-white/85 hover:text-white';
+            });
+
+            const t = TRANSLATIONS[lang] || TRANSLATIONS.fr;
+            Object.keys(t).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) el.textContent = t[key];
+            });
+
+            populateStations();
+            populateDiscounts();
+            syncRouteSchedules(false);
+            calculateAndRender();
+            renderOfficialTimetable();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('-translate-y-12', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('-translate-y-12', 'opacity-0');
+            }, 2600);
+        }
+
+        function copyItinerary() {
+            const orig = document.getElementById('resOriginName').textContent;
+            const dest = document.getElementById('resDestName').textContent;
+            const dep = document.getElementById('resDepTime').textContent;
+            const arr = document.getElementById('resArrTime').textContent;
+            const price = document.getElementById('resTotalPrice').textContent;
+            const train = document.getElementById('resTrainNumber').textContent;
+            const summary = `SNTF Direct — ${orig} → ${dest} | ${train} | Départ ${dep} - Arrivée ${arr} | Tarif: ${price} DZD`;
+
+            const ta = document.createElement('textarea');
+            ta.value = summary;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(currentLang === 'ar' ? 'تم نسخ التذكرة' : (currentLang === 'en' ? 'Ticket copied!' : 'Billet copié dans le presse-papiers'));
+            } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+            setupMobilePWA();
+            populateStations();
+            populateDiscounts();
+            setLanguage(currentLang);
+            setTrainType('regional', false);
+            syncRouteSchedules(true);
+            calculateAndRender();
+            renderOfficialTimetable();
+
+            setTimeout(closeSplashScreen, 2400);
+        });
+    </script>
+</body>
+</html>
